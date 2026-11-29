@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0f172a"/>
+  <rect x="36" y="36" width="440" height="440" rx="92" fill="#1e293b" stroke="#38bdf8" stroke-width="14"/>
+  <text x="256" y="255" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-weight="800" font-size="148" fill="#38bdf8">B2</text>
+  <text x="256" y="345" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-weight="700" font-size="52" fill="#4ade80">BUSTA €</text>
+  <text x="256" y="405" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-weight="500" font-size="28" fill="#94a3b8">by Padovan</text>
+</svg>
