@@ -24,19 +24,9 @@
       line-height: 1.45;
       padding: 16px;
     }
-    .container {
-      max-width: 920px;
-      margin: 0 auto;
-    }
-    h1 {
-      font-size: 1.35rem;
-      margin: 0 0 6px;
-    }
-    .subtitle {
-      color: var(--muted);
-      font-size: 0.9rem;
-      margin-bottom: 16px;
-    }
+    .container { max-width: 920px; margin: 0 auto; }
+    h1 { font-size: 1.35rem; margin: 0 0 6px; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 16px; }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -44,19 +34,8 @@
       padding: 14px;
       margin-bottom: 14px;
     }
-    label {
-      display: block;
-      font-weight: 600;
-      margin-bottom: 8px;
-      font-size: 0.95rem;
-    }
-    .picker-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      margin-bottom: 12px;
-    }
+    label { display: block; font-weight: 600; margin-bottom: 8px; font-size: 0.95rem; }
+    .picker-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
     select {
       background: var(--card-2);
       color: var(--text);
@@ -79,12 +58,7 @@
       font-size: 0.85rem;
       resize: vertical;
     }
-    .btn-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 10px;
-    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .month-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
@@ -101,16 +75,8 @@
       font-weight: 600;
       cursor: pointer;
     }
-    button.primary {
-      background: var(--accent-2);
-      border-color: var(--accent-2);
-      color: #052e16;
-    }
-    button.month-btn.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #082f49;
-    }
+    button.primary { background: var(--accent-2); border-color: var(--accent-2); color: #052e16; }
+    button.month-btn.active { background: var(--accent); border-color: var(--accent); color: #082f49; }
     .badge {
       display: inline-block;
       padding: 2px 7px;
@@ -128,55 +94,20 @@
       gap: 10px;
       margin-bottom: 12px;
     }
-    .stat {
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 12px;
-    }
-    .stat .k {
-      color: var(--muted);
-      font-size: 0.78rem;
-    }
-    .stat .v {
-      font-size: 1.15rem;
-      font-weight: 700;
-      margin-top: 2px;
-    }
-    .table-wrap {
-      overflow-x: auto;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.85rem;
-    }
-    th, td {
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-      white-space: nowrap;
-    }
-    th {
-      background: var(--card-2);
-      color: var(--muted);
-      font-weight: 700;
-    }
-    .empty {
-      color: var(--muted);
-      font-style: italic;
-      padding: 12px;
-    }
+    .stat { background: var(--card-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    .stat .k { color: var(--muted); font-size: 0.78rem; }
+    .stat .v { font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { background: var(--card-2); color: var(--muted); font-weight: 700; }
+    .empty { color: var(--muted); font-style: italic; padding: 12px; }
   </style>
 </head>
 <body>
   <div class="container">
     <h1>Busta Paga Cartiera — Crea Busta per Mese</h1>
-    <div class="subtitle">
-      Incolla tutto l'archivio, scegli il mese e premi "Crea busta paga del mese".
-    </div>
+    <div class="subtitle">Incolla tutto l'archivio, scegli il mese e premi Crea busta paga del mese.</div>
 
     <div class="card">
       <label for="monthSelect">1. Scegli il mese e crea la busta paga</label>
@@ -190,10 +121,7 @@
 
     <div class="card">
       <label for="archiveInput">2. Incolla qui tutto l'archivio (anche più mesi insieme)</label>
-      <textarea id="archiveInput" placeholder="Esempio righe:
-01/10/26, 13:00
-09/10/26 malattia
-02/11/26, 20:52"></textarea>
+      <textarea id="archiveInput" autocomplete="off"></textarea>
       <div class="btn-row">
         <button id="btnIncolla" type="button">Incolla da appunti</button>
         <button id="btnSvuota" type="button">Svuota</button>
@@ -204,36 +132,18 @@
     <div class="card">
       <label>3. Busta paga / Riepilogo del mese selezionato</label>
       <div class="stats">
-        <div class="stat">
-          <div class="k">Mese elaborato</div>
-          <div class="v" id="selectedMonthLabel">Novembre</div>
-        </div>
-        <div class="stat">
-          <div class="k">Giorni/righe nel mese</div>
-          <div class="v" id="countRowsEl">0</div>
-        </div>
-        <div class="stat">
-          <div class="k">Ore totali mese</div>
-          <div class="v" id="totalHoursEl">0.0 h</div>
-        </div>
+        <div class="stat"><div class="k">Mese elaborato</div><div class="v" id="selectedMonthLabel">Novembre</div></div>
+        <div class="stat"><div class="k">Giorni/righe nel mese</div><div class="v" id="countRowsEl">0</div></div>
+        <div class="stat"><div class="k">Ore totali mese</div><div class="v" id="totalHoursEl">0.0 h</div></div>
       </div>
-
-      <div id="payslipOutput" class="stat" style="margin-bottom: 12px;">
-        Nessuna voce trovata per il mese selezionato.
-      </div>
-
+      <div id="payslipOutput" class="stat" style="margin-bottom: 12px;">Nessuna voce trovata per il mese selezionato.</div>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr>
-              <th>Data</th>
-              <th>Mese</th>
-              <th>Ore</th>
-              <th>Dettaglio riga</th>
-            </tr>
+            <tr><th>Data</th><th>Mese</th><th>Ore</th><th>Dettaglio riga</th></tr>
           </thead>
           <tbody id="resultBody">
-            <tr><td colspan="4" class="empty">Incolla le righe e premi "Crea busta paga del mese".</td></tr>
+            <tr><td colspan="4" class="empty">Incolla le righe e premi Crea busta paga del mese.</td></tr>
           </tbody>
         </table>
       </div>
@@ -242,21 +152,13 @@
 
   <script>
     const MESI = [
-      { num: 1, nome: "Gennaio" },
-      { num: 2, nome: "Febbraio" },
-      { num: 3, nome: "Marzo" },
-      { num: 4, nome: "Aprile" },
-      { num: 5, nome: "Maggio" },
-      { num: 6, nome: "Giugno" },
-      { num: 7, nome: "Luglio" },
-      { num: 8, nome: "Agosto" },
-      { num: 9, nome: "Settembre" },
-      { num: 10, nome: "Ottobre" },
-      { num: 11, nome: "Novembre" },
-      { num: 12, nome: "Dicembre" }
+      { num: 1, nome: "Gennaio" }, { num: 2, nome: "Febbraio" }, { num: 3, nome: "Marzo" },
+      { num: 4, nome: "Aprile" }, { num: 5, nome: "Maggio" }, { num: 6, nome: "Giugno" },
+      { num: 7, nome: "Luglio" }, { num: 8, nome: "Agosto" }, { num: 9, nome: "Settembre" },
+      { num: 10, nome: "Ottobre" }, { num: 11, nome: "Novembre" }, { num: 12, nome: "Dicembre" }
     ];
 
-    let meseSelezionato = 11; // Novembre di default
+    let meseSelezionato = 11;
 
     const monthSelectEl = document.getElementById("monthSelect");
     const monthButtonsEl = document.getElementById("monthButtons");
@@ -268,34 +170,24 @@
     const payslipOutputEl = document.getElementById("payslipOutput");
     const resultBodyEl = document.getElementById("resultBody");
 
+    function svuotaZonaOre() {
+      archiveInputEl.value = "";
+    }
+
     function nomeMese(num) {
       if (num === 0) return "Tutti i mesi";
       const found = MESI.find(m => m.num === num);
       return found ? found.nome : "";
     }
 
-    function arrotondaMinuti30(totalMin) {
-      // Tolleranza di 6 minuti rispetto al blocco di 30 min (es. 7:36 -> 7:30, 7:37 -> 8:00)
-      const base = Math.floor(totalMin / 30) * 30;
-      const resto = totalMin - base;
-      return resto > 6 ? base + 36 : base;
-    }
-
     function stimaOreRiga(testoRiga) {
       const lower = testoRiga.toLowerCase();
-      if (lower.includes("malattia") || lower.includes("ferie") || lower.includes("permess")) {
-        return 8;
-      }
-      // Se c'è un singolo orario HH:MM, assegna 8 ore standard di turno come riferimento base
-      const matchOra = testoRiga.match(/\b(\d{1,2}):(\d{2})\b/);
-      if (matchOra) {
-        return 8;
-      }
+      if (lower.includes("malattia") || lower.includes("ferie") || lower.includes("permess")) return 8;
+      if (testoRiga.match(/\b(\d{1,2}):(\d{2})\b/)) return 8;
       return 0;
     }
 
     function estraiData(riga) {
-      // Cerca date tipo 02/11/26 o 02/11/2026 o 2/11/26
       const m = riga.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{2,4})\b/);
       if (!m) return null;
       const giorno = parseInt(m[1], 10);
@@ -325,16 +217,8 @@
           String(infoData.anno).slice(-2);
 
         conteggioMesi[infoData.mese] = (conteggioMesi[infoData.mese] || 0) + 1;
-
-        tutte.push({
-          mese: infoData.mese,
-          nomeMese: nomeMese(infoData.mese),
-          data: dataFormattata,
-          ore,
-          testo: riga
-        });
+        tutte.push({ mese: infoData.mese, nomeMese: nomeMese(infoData.mese), data: dataFormattata, ore, testo: riga });
       }
-
       return { tutte, conteggioMesi };
     }
 
@@ -357,11 +241,9 @@
     function renderBottoniMesi(conteggioMesi) {
       monthButtonsEl.innerHTML = "";
       let totaleGenerale = 0;
-
       MESI.forEach(m => {
         const cnt = conteggioMesi[m.num] || 0;
         totaleGenerale += cnt;
-
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "month-btn" + (meseSelezionato === m.num ? " active" : "");
@@ -373,7 +255,6 @@
         });
         monthButtonsEl.appendChild(btn);
       });
-
       const btnTutti = document.createElement("button");
       btnTutti.type = "button";
       btnTutti.className = "month-btn" + (meseSelezionato === 0 ? " active" : "");
@@ -394,10 +275,7 @@
       statusBadgeEl.textContent = `Mese attivo: ${labelMese}`;
       selectedMonthLabelEl.textContent = labelMese;
 
-      const filtrate = meseSelezionato === 0
-        ? tutte
-        : tutte.filter(item => item.mese === meseSelezionato);
-
+      const filtrate = meseSelezionato === 0 ? tutte : tutte.filter(item => item.mese === meseSelezionato);
       const totaleOre = filtrate.reduce((acc, item) => acc + item.ore, 0);
       countRowsEl.textContent = String(filtrate.length);
       totalHoursEl.textContent = `${totaleOre.toFixed(1)} h`;
@@ -428,14 +306,11 @@
       meseSelezionato = parseInt(monthSelectEl.value, 10);
       creaBustaMese();
     });
-
     document.getElementById("btnCreaMese").addEventListener("click", creaBustaMese);
-
     document.getElementById("btnSvuota").addEventListener("click", () => {
-      archiveInputEl.value = "";
+      svuotaZonaOre();
       creaBustaMese();
     });
-
     document.getElementById("btnIncolla").addEventListener("click", async () => {
       try {
         const text = await navigator.clipboard.readText();
@@ -443,21 +318,20 @@
           archiveInputEl.value = text;
           creaBustaMese();
         }
-      } catch (e) {
-        archiveInputEl.focus();
-      }
+      } catch (e) { archiveInputEl.focus(); }
     });
-
     document.getElementById("btnCopiaRiepilogo").addEventListener("click", async () => {
       const testo = payslipOutputEl.innerText.trim();
       if (!testo) return;
-      try {
-        await navigator.clipboard.writeText(testo);
-      } catch (e) {
-        // Ignora errori se gli appunti non sono accessibili in modalità privata
-      }
+      try { await navigator.clipboard.writeText(testo); } catch (e) {}
     });
 
+    window.addEventListener("pageshow", () => {
+      svuotaZonaOre();
+      creaBustaMese();
+    });
+
+    svuotaZonaOre();
     popolaSelectMese();
     creaBustaMese();
   </script>
