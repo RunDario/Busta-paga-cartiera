@@ -84,7 +84,6 @@
       flex-wrap: wrap;
       gap: 8px;
       margin-top: 10px;
-      align-items: center;
     }
     .month-grid {
       display: grid;
@@ -176,28 +175,28 @@
   <div class="container">
     <h1>Busta Paga Cartiera — Crea Busta per Mese</h1>
     <div class="subtitle">
-      Incolla le timbrature, premi "Elabora timbrata" e scegli il mese da consultare.
+      Incolla tutto l'archivio, scegli il mese e premi "Crea busta paga del mese".
     </div>
 
     <div class="card">
-      <label for="monthSelect">1. Scegli il mese da visualizzare</label>
+      <label for="monthSelect">1. Scegli il mese e crea la busta paga</label>
       <div class="picker-bar">
         <select id="monthSelect"></select>
-        <button id="btnElabora" class="primary" type="button">Elabora timbrata</button>
+        <button id="btnCreaMese" class="primary" type="button">Crea busta paga del mese</button>
         <button id="btnCopiaRiepilogo" type="button">Copia riepilogo</button>
       </div>
       <div id="monthButtons" class="month-grid"></div>
     </div>
 
     <div class="card">
-      <label for="archiveInput">2. Incolla qui le timbrature (si svuota automaticamente dopo l'elaborazione)</label>
-      <textarea id="archiveInput" autocomplete="off" placeholder="Incolla qui le righe, esempio:
+      <label for="archiveInput">2. Incolla qui tutto l'archivio (anche più mesi insieme)</label>
+      <textarea id="archiveInput" placeholder="Esempio righe:
 01/10/26, 13:00
 09/10/26 malattia
 02/11/26, 20:52"></textarea>
       <div class="btn-row">
-        <button id="btnIncolla" type="button">Incolla da appunti ed elabora</button>
-        <button id="btnSvuota" type="button">Azzera tutto</button>
+        <button id="btnIncolla" type="button">Incolla da appunti</button>
+        <button id="btnSvuota" type="button">Svuota</button>
         <span id="statusBadge" class="badge">Mese attivo: Novembre</span>
       </div>
     </div>
@@ -234,7 +233,7 @@
             </tr>
           </thead>
           <tbody id="resultBody">
-            <tr><td colspan="4" class="empty">Incolla le righe e premi "Elabora timbrata".</td></tr>
+            <tr><td colspan="4" class="empty">Incolla le righe e premi "Crea busta paga del mese".</td></tr>
           </tbody>
         </table>
       </div>
@@ -258,8 +257,6 @@
     ];
 
     let meseSelezionato = 11; // Novembre di default
-    let datiArchivio = { tutte: [], conteggioMesi: {} };
-    MESI.forEach(m => { datiArchivio.conteggioMesi[m.num] = 0; });
 
     const monthSelectEl = document.getElementById("monthSelect");
     const monthButtonsEl = document.getElementById("monthButtons");
@@ -278,6 +275,7 @@
     }
 
     function arrotondaMinuti30(totalMin) {
+      // Tolleranza di 6 minuti rispetto al blocco di 30 min (es. 7:36 -> 7:30, 7:37 -> 8:00)
       const base = Math.floor(totalMin / 30) * 30;
       const resto = totalMin - base;
       return resto > 6 ? base + 36 : base;
@@ -288,6 +286,7 @@
       if (lower.includes("malattia") || lower.includes("ferie") || lower.includes("permess")) {
         return 8;
       }
+      // Se c'è un singolo orario HH:MM, assegna 8 ore standard di turno come riferimento base
       const matchOra = testoRiga.match(/\b(\d{1,2}):(\d{2})\b/);
       if (matchOra) {
         return 8;
@@ -296,6 +295,7 @@
     }
 
     function estraiData(riga) {
+      // Cerca date tipo 02/11/26 o 02/11/2026 o 2/11/26
       const m = riga.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{2,4})\b/);
       if (!m) return null;
       const giorno = parseInt(m[1], 10);
@@ -369,7 +369,7 @@
         btn.addEventListener("click", () => {
           meseSelezionato = m.num;
           monthSelectEl.value = String(m.num);
-          renderBustaMese();
+          creaBustaMese();
         });
         monthButtonsEl.appendChild(btn);
       });
@@ -381,23 +381,13 @@
       btnTutti.addEventListener("click", () => {
         meseSelezionato = 0;
         monthSelectEl.value = "0";
-        renderBustaMese();
+        creaBustaMese();
       });
       monthButtonsEl.appendChild(btnTutti);
     }
 
-    function elaboraTimbrata() {
-      const testoIncollato = archiveInputEl.value.trim();
-      if (testoIncollato) {
-        datiArchivio = analizzaArchivio(testoIncollato);
-      }
-      // Svuota sempre la casella dopo aver elaborato
-      archiveInputEl.value = "";
-      renderBustaMese();
-    }
-
-    function renderBustaMese() {
-      const { tutte, conteggioMesi } = datiArchivio;
+    function creaBustaMese() {
+      const { tutte, conteggioMesi } = analizzaArchivio(archiveInputEl.value);
       renderBottoniMesi(conteggioMesi);
 
       const labelMese = nomeMese(meseSelezionato);
@@ -413,7 +403,7 @@
       totalHoursEl.textContent = `${totaleOre.toFixed(1)} h`;
 
       if (filtrate.length === 0) {
-        payslipOutputEl.innerHTML = `Nessuna voce trovata per <strong>${labelMese}</strong>. Incolla le timbrature e premi "Elabora timbrata".`;
+        payslipOutputEl.innerHTML = `Nessuna voce trovata per <strong>${labelMese}</strong>. Controlla l'archivio incollato o seleziona un altro mese.`;
         resultBodyEl.innerHTML = `<tr><td colspan="4" class="empty">Nessuna voce per ${labelMese}.</td></tr>`;
         return;
       }
@@ -436,23 +426,14 @@
 
     monthSelectEl.addEventListener("change", () => {
       meseSelezionato = parseInt(monthSelectEl.value, 10);
-      renderBustaMese();
+      creaBustaMese();
     });
 
-    document.getElementById("btnElabora").addEventListener("click", elaboraTimbrata);
-
-    // Svuota automaticamente anche se incolli direttamente con Ctrl+V / Cmd+V o tasto destro -> Incolla
-    archiveInputEl.addEventListener("paste", () => {
-      setTimeout(() => {
-        elaboraTimbrata();
-      }, 0);
-    });
+    document.getElementById("btnCreaMese").addEventListener("click", creaBustaMese);
 
     document.getElementById("btnSvuota").addEventListener("click", () => {
       archiveInputEl.value = "";
-      datiArchivio = { tutte: [], conteggioMesi: {} };
-      MESI.forEach(m => { datiArchivio.conteggioMesi[m.num] = 0; });
-      renderBustaMese();
+      creaBustaMese();
     });
 
     document.getElementById("btnIncolla").addEventListener("click", async () => {
@@ -460,7 +441,7 @@
         const text = await navigator.clipboard.readText();
         if (text) {
           archiveInputEl.value = text;
-          elaboraTimbrata();
+          creaBustaMese();
         }
       } catch (e) {
         archiveInputEl.focus();
@@ -470,4 +451,15 @@
     document.getElementById("btnCopiaRiepilogo").addEventListener("click", async () => {
       const testo = payslipOutputEl.innerText.trim();
       if (!testo) return;
-      try
+      try {
+        await navigator.clipboard.writeText(testo);
+      } catch (e) {
+        // Ignora errori se gli appunti non sono accessibili in modalità privata
+      }
+    });
+
+    popolaSelectMese();
+    creaBustaMese();
+  </script>
+</body>
+</html>
