@@ -84,6 +84,7 @@
       flex-wrap: wrap;
       gap: 8px;
       margin-top: 10px;
+      align-items: center;
     }
     .month-grid {
       display: grid;
@@ -175,14 +176,14 @@
   <div class="container">
     <h1>Busta Paga Cartiera — Crea Busta per Mese</h1>
     <div class="subtitle">
-      Incolla tutto l'archivio, scegli il mese e premi "Crea busta paga del mese".
+      Incolla tutto l'archivio, scegli il mese e premi "Elabora timbrate".
     </div>
 
     <div class="card">
       <label for="monthSelect">1. Scegli il mese e crea la busta paga</label>
       <div class="picker-bar">
         <select id="monthSelect"></select>
-        <button id="btnCreaMese" class="primary" type="button">Crea busta paga del mese</button>
+        <button id="btnCreaMese" class="primary" type="button">Elabora timbrate</button>
         <button id="btnCopiaRiepilogo" type="button">Copia riepilogo</button>
       </div>
       <div id="monthButtons" class="month-grid"></div>
@@ -190,7 +191,7 @@
 
     <div class="card">
       <label for="archiveInput">2. Incolla qui tutto l'archivio (anche più mesi insieme)</label>
-      <textarea id="archiveInput" placeholder="Esempio righe:
+      <textarea id="archiveInput" autocomplete="off" placeholder="Esempio righe:
 01/10/26, 13:00
 09/10/26 malattia
 02/11/26, 20:52"></textarea>
@@ -233,7 +234,7 @@
             </tr>
           </thead>
           <tbody id="resultBody">
-            <tr><td colspan="4" class="empty">Incolla le righe e premi "Crea busta paga del mese".</td></tr>
+            <tr><td colspan="4" class="empty">Incolla le righe e premi "Elabora timbrate".</td></tr>
           </tbody>
         </table>
       </div>
@@ -257,6 +258,7 @@
     ];
 
     let meseSelezionato = 11; // Novembre di default
+    let righeArchivio = [];   // Mantiene le righe elaborate mentre la textarea resta vuota
 
     const monthSelectEl = document.getElementById("monthSelect");
     const monthButtonsEl = document.getElementById("monthButtons");
@@ -278,7 +280,7 @@
       // Tolleranza di 6 minuti rispetto al blocco di 30 min (es. 7:36 -> 7:30, 7:37 -> 8:00)
       const base = Math.floor(totalMin / 30) * 30;
       const resto = totalMin - base;
-      return resto > 6 ? base + 36 : base;
+      return resto > 6 ? base + 30 : base;
     }
 
     function stimaOreRiga(testoRiga) {
@@ -286,7 +288,6 @@
       if (lower.includes("malattia") || lower.includes("ferie") || lower.includes("permess")) {
         return 8;
       }
-      // Se c'è un singolo orario HH:MM, assegna 8 ore standard di turno come riferimento base
       const matchOra = testoRiga.match(/\b(\d{1,2}):(\d{2})\b/);
       if (matchOra) {
         return 8;
@@ -295,7 +296,6 @@
     }
 
     function estraiData(riga) {
-      // Cerca date tipo 02/11/26 o 02/11/2026 o 2/11/26
       const m = riga.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{2,4})\b/);
       if (!m) return null;
       const giorno = parseInt(m[1], 10);
@@ -309,8 +309,6 @@
     function analizzaArchivio(testo) {
       const righe = testo.split(/\r?\n/);
       const tutte = [];
-      const conteggioMesi = {};
-      MESI.forEach(m => { conteggioMesi[m.num] = 0; });
 
       for (const raw of righe) {
         const riga = raw.trim();
@@ -324,8 +322,6 @@
           String(infoData.mese).padStart(2, "0") + "/" +
           String(infoData.anno).slice(-2);
 
-        conteggioMesi[infoData.mese] = (conteggioMesi[infoData.mese] || 0) + 1;
-
         tutte.push({
           mese: infoData.mese,
           nomeMese: nomeMese(infoData.mese),
@@ -335,7 +331,16 @@
         });
       }
 
-      return { tutte, conteggioMesi };
+      return tutte;
+    }
+
+    function calcolaConteggioMesi(elenco) {
+      const conteggioMesi = {};
+      MESI.forEach(m => { conteggioMesi[m.num] = 0; });
+      for (const item of elenco) {
+        conteggioMesi[item.mese] = (conteggioMesi[item.mese] || 0) + 1;
+      }
+      return conteggioMesi;
     }
 
     function popolaSelectMese() {
@@ -386,8 +391,14 @@
       monthButtonsEl.appendChild(btnTutti);
     }
 
-    function creaBustaMese() {
-      const { tutte, conteggioMesi } = analizzaArchivio(archiveInputEl.value);
+    function creaBustaMese(testoDaElaborare = "") {
+      if (testoDaElaborare.trim() !== "") {
+        righeArchivio = analizzaArchivio(testoDaElaborare);
+      }
+      // Svuota sempre la casella dove si incollano le ore
+      archiveInputEl.value = "";
+
+      const conteggioMesi = calcolaConteggioMesi(righeArchivio);
       renderBottoniMesi(conteggioMesi);
 
       const labelMese = nomeMese(meseSelezionato);
@@ -395,15 +406,15 @@
       selectedMonthLabelEl.textContent = labelMese;
 
       const filtrate = meseSelezionato === 0
-        ? tutte
-        : tutte.filter(item => item.mese === meseSelezionato);
+        ? righeArchivio
+        : righeArchivio.filter(item => item.mese === meseSelezionato);
 
       const totaleOre = filtrate.reduce((acc, item) => acc + item.ore, 0);
       countRowsEl.textContent = String(filtrate.length);
       totalHoursEl.textContent = `${totaleOre.toFixed(1)} h`;
 
       if (filtrate.length === 0) {
-        payslipOutputEl.innerHTML = `Nessuna voce trovata per <strong>${labelMese}</strong>. Controlla l'archivio incollato o seleziona un altro mese.`;
+        payslipOutputEl.innerHTML = `Nessuna voce trovata per <strong>${labelMese}</strong>. Incolla le ore e premi "Elabora timbrate".`;
         resultBodyEl.innerHTML = `<tr><td colspan="4" class="empty">Nessuna voce per ${labelMese}.</td></tr>`;
         return;
       }
@@ -429,19 +440,24 @@
       creaBustaMese();
     });
 
-    document.getElementById("btnCreaMese").addEventListener("click", creaBustaMese);
+    // Elabora timbrate: legge il contenuto incollato, calcola e svuota la textarea
+    document.getElementById("btnCreaMese").addEventListener("click", () => {
+      creaBustaMese(archiveInputEl.value);
+    });
 
+    // Svuota: cancella sia la textarea sia l'archivio elaborato
     document.getElementById("btnSvuota").addEventListener("click", () => {
       archiveInputEl.value = "";
+      righeArchivio = [];
       creaBustaMese();
     });
 
+    // Incolla da appunti: elabora e svuota subito la textarea
     document.getElementById("btnIncolla").addEventListener("click", async () => {
       try {
         const text = await navigator.clipboard.readText();
         if (text) {
-          archiveInputEl.value = text;
-          creaBustaMese();
+          creaBustaMese(text);
         }
       } catch (e) {
         archiveInputEl.focus();
@@ -458,6 +474,12 @@
       }
     });
 
+    // Forza lo svuotamento della casella anche al ricaricamento/apertura pagina
+    window.addEventListener("pageshow", () => {
+      archiveInputEl.value = "";
+    });
+
+    archiveInputEl.value = "";
     popolaSelectMese();
     creaBustaMese();
   </script>
