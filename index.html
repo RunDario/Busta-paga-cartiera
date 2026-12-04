@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Busta Paga Cartiera — Crea Busta per Mese</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 16px;
+    }
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 1.35rem;
+      margin: 0 0 6px;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 8px;
+      font-size: 0.95rem;
+    }
+    .picker-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    select {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      min-width: 190px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 170px;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+      resize: vertical;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .month-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    button {
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--accent-2);
+      border-color: var(--accent-2);
+      color: #052e16;
+    }
+    button.month-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #082f49;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      margin-left: 6px;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .stat {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .stat .k {
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+    .stat .v {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+    th {
+      background: var(--card-2);
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .empty {
+      color: var(--muted);
+      font-style: italic;
+      padding: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Busta Paga Cartiera — Crea Busta per Mese</h1>
+    <div class="subtitle">
+      Incolla tutto l'archivio, scegli il mese e premi "Crea busta paga del mese".
+    </div>
+
+    <div class="card">
+      <label for="monthSelect">1. Scegli il mese e crea la busta paga</label>
+      <div class="picker-bar">
+        <select id="monthSelect"></select>
+        <button id="btnCreaMese" class="primary" type="button">Crea busta paga del mese</button>
+        <button id="btnCopiaRiepilogo" type="button">Copia riepilogo</button>
+      </div>
+      <div id="monthButtons" class="month-grid"></div>
+    </div>
+
+    <div class="card">
+      <label for="archiveInput">2. Incolla qui tutto l'archivio (anche più mesi insieme)</label>
+      <textarea id="archiveInput" placeholder="Esempio righe:
+01/10/26, 13:00
+09/10/26 malattia
+02/11/26, 20:52"></textarea>
+      <div class="btn-row">
+        <button id="btnIncolla" type="button">Incolla da appunti</button>
+        <button id="btnSvuota" type="button">Svuota</button>
+        <span id="statusBadge" class="badge">Mese attivo: Novembre</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <label>3. Busta paga / Riepilogo del mese selezionato</label>
+      <div class="stats">
+        <div class="stat">
+          <div class="k">Mese elaborato</div>
+          <div class="v" id="selectedMonthLabel">Novembre</div>
+        </div>
+        <div class="stat">
+          <div class="k">Giorni/righe nel mese</div>
+          <div class="v" id="countRowsEl">0</div>
+        </div>
+        <div class="stat">
+          <div class="k">Ore totali mese</div>
+          <div class="v" id="totalHoursEl">0.0 h</div>
+        </div>
+      </div>
+
+      <div id="payslipOutput" class="stat" style="margin-bottom: 12px;">
+        Nessuna voce trovata per il mese selezionato.
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Mese</th>
+              <th>Ore</th>
+              <th>Dettaglio riga</th>
+            </tr>
+          </thead>
+          <tbody id="resultBody">
+            <tr><td colspan="4" class="empty">Incolla le righe e premi "Crea busta paga del mese".</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MESI = [
+      { num: 1, nome: "Gennaio" },
+      { num: 2, nome: "Febbraio" },
+      { num: 3, nome: "Marzo" },
+      { num: 4, nome: "Aprile" },
+      { num: 5, nome: "Maggio" },
+      { num: 6, nome: "Giugno" },
+      { num: 7, nome: "Luglio" },
+      { num: 8, nome: "Agosto" },
+      { num: 9, nome: "Settembre" },
+      { num: 10, nome: "Ottobre" },
+      { num: 11, nome: "Novembre" },
+      { num: 12, nome: "Dicembre" }
+    ];
+
+    let meseSelezionato = 11; // Novembre di default
+
+    const monthSelectEl = document.getElementById("monthSelect");
+    const monthButtonsEl = document.getElementById("monthButtons");
+    const archiveInputEl = document.getElementById("archiveInput");
+    const statusBadgeEl = document.getElementById("statusBadge");
+    const selectedMonthLabelEl = document.getElementById("selectedMonthLabel");
+    const countRowsEl = document.getElementById("countRowsEl");
+    const totalHoursEl = document.getElementById("totalHoursEl");
+    const payslipOutputEl = document.getElementById("payslipOutput");
+    const resultBodyEl = document.getElementById("resultBody");
+
+    function nomeMese(num) {
+      if (num === 0) return "Tutti i mesi";
+      const found = MESI.find(m => m.num === num);
+      return found ? found.nome : "";
+    }
+
+    function arrotondaMinuti30(totalMin) {
+      // Tolleranza di 6 minuti rispetto al blocco di 30 min (es. 7:36 -> 7:30, 7:37 -> 8:00)
+      const base = Math.floor(totalMin / 30) * 30;
+      const resto = totalMin - base;
+      return resto > 6 ? base + 36 : base;
+    }
+
+    function stimaOreRiga(testoRiga) {
+      const lower = testoRiga.toLowerCase();
+      if (lower.includes("malattia") || lower.includes("ferie") || lower.includes("permess")) {
+        return 8;
+      }
+      // Se c'è un singolo orario HH:MM, assegna 8 ore standard di turno come riferimento base
+      const matchOra = testoRiga.match(/\b(\d{1,2}):(\d{2})\b/);
+      if (matchOra) {
+        return 8;
+      }
+      return 0;
+    }
+
+    function estraiData(riga) {
+      // Cerca date tipo 02/11/26 o 02/11/2026 o 2/11/26
+      const m = riga.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{2,4})\b/);
+      if (!m) return null;
+      const giorno = parseInt(m[1], 10);
+      const mese = parseInt(m[2], 10);
+      let anno = parseInt(m[3], 10);
+      if (anno < 100) anno += 2000;
+      if (mese < 1 || mese > 12 || giorno < 1 || giorno > 31) return null;
+      return { giorno, mese, anno };
+    }
+
+    function analizzaArchivio(testo) {
+      const righe = testo.split(/\r?\n/);
+      const tutte = [];
+      const conteggioMesi = {};
+      MESI.forEach(m => { conteggioMesi[m.num] = 0; });
+
+      for (const raw of righe) {
+        const riga = raw.trim();
+        if (!riga) continue;
+        const infoData = estraiData(riga);
+        if (!infoData) continue;
+
+        const ore = stimaOreRiga(riga);
+        const dataFormattata =
+          String(infoData.giorno).padStart(2, "0") + "/" +
+          String(infoData.mese).padStart(2, "0") + "/" +
+          String(infoData.anno).slice(-2);
+
+        conteggioMesi[infoData.mese] = (conteggioMesi[infoData.mese] || 0) + 1;
+
+        tutte.push({
+          mese: infoData.mese,
+          nomeMese: nomeMese(infoData.mese),
+          data: dataFormattata,
+          ore,
+          testo: riga
+        });
+      }
+
+      return { tutte, conteggioMesi };
+    }
+
+    function popolaSelectMese() {
+      monthSelectEl.innerHTML = "";
+      MESI.forEach(m => {
+        const opt = document.createElement("option");
+        opt.value = String(m.num);
+        opt.textContent = m.nome;
+        if (m.num === meseSelezionato) opt.selected = true;
+        monthSelectEl.appendChild(opt);
+      });
+      const optTutti = document.createElement("option");
+      optTutti.value = "0";
+      optTutti.textContent = "Tutti i mesi";
+      if (meseSelezionato === 0) optTutti.selected = true;
+      monthSelectEl.appendChild(optTutti);
+    }
+
+    function renderBottoniMesi(conteggioMesi) {
+      monthButtonsEl.innerHTML = "";
+      let totaleGenerale = 0;
+
+      MESI.forEach(m => {
+        const cnt = conteggioMesi[m.num] || 0;
+        totaleGenerale += cnt;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "month-btn" + (meseSelezionato === m.num ? " active" : "");
+        btn.textContent = cnt > 0 ? `${m.nome} (${cnt})` : m.nome;
+        btn.addEventListener("click", () => {
+          meseSelezionato = m.num;
+          monthSelectEl.value = String(m.num);
+          creaBustaMese();
+        });
+        monthButtonsEl.appendChild(btn);
+      });
+
+      const btnTutti = document.createElement("button");
+      btnTutti.type = "button";
+      btnTutti.className = "month-btn" + (meseSelezionato === 0 ? " active" : "");
+      btnTutti.textContent = totaleGenerale > 0 ? `Tutti i mesi (${totaleGenerale})` : "Tutti i mesi";
+      btnTutti.addEventListener("click", () => {
+        meseSelezionato = 0;
+        monthSelectEl.value = "0";
+        creaBustaMese();
+      });
+      monthButtonsEl.appendChild(btnTutti);
+    }
+
+    function creaBustaMese() {
+      const { tutte, conteggioMesi } = analizzaArchivio(archiveInputEl.value);
+      renderBottoniMesi(conteggioMesi);
+
+      const labelMese = nomeMese(meseSelezionato);
+      statusBadgeEl.textContent = `Mese attivo: ${labelMese}`;
+      selectedMonthLabelEl.textContent = labelMese;
+
+      const filtrate = meseSelezionato === 0
+        ? tutte
+        : tutte.filter(item => item.mese === meseSelezionato);
+
+      const totaleOre = filtrate.reduce((acc, item) => acc + item.ore, 0);
+      countRowsEl.textContent = String(filtrate.length);
+      totalHoursEl.textContent = `${totaleOre.toFixed(1)} h`;
+
+      if (filtrate.length === 0) {
+        payslipOutputEl.innerHTML = `Nessuna voce trovata per <strong>${labelMese}</strong>. Controlla l'archivio incollato o seleziona un altro mese.`;
+        resultBodyEl.innerHTML = `<tr><td colspan="4" class="empty">Nessuna voce per ${labelMese}.</td></tr>`;
+        return;
+      }
+
+      payslipOutputEl.innerHTML = `
+        <div><strong>BUSTA PAGA — ${labelMese.toUpperCase()}</strong></div>
+        <div>Voci estratte dall'archivio: <strong>${filtrate.length}</strong></div>
+        <div>Ore rilevate: <strong>${totaleOre.toFixed(1)} h</strong></div>
+      `;
+
+      resultBodyEl.innerHTML = filtrate.map(item => `
+        <tr>
+          <td>${item.data}</td>
+          <td>${item.nomeMese}</td>
+          <td>${item.ore.toFixed(1)} h</td>
+          <td>${item.testo.replace(/</g, "&lt;")}</td>
+        </tr>
+      `).join("");
+    }
+
+    monthSelectEl.addEventListener("change", () => {
+      meseSelezionato = parseInt(monthSelectEl.value, 10);
+      creaBustaMese();
+    });
+
+    document.getElementById("btnCreaMese").addEventListener("click", creaBustaMese);
+
+    document.getElementById("btnSvuota").addEventListener("click", () => {
+      archiveInputEl.value = "";
+      creaBustaMese();
+    });
+
+    document.getElementById("btnIncolla").addEventListener("click", async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) {
+          archiveInputEl.value = text;
+          creaBustaMese();
+        }
+      } catch (e) {
+        archiveInputEl.focus();
+      }
+    });
+
+    document.getElementById("btnCopiaRiepilogo").addEventListener("click", async () => {
+      const testo = payslipOutputEl.innerText.trim();
+      if (!testo) return;
+      try {
+        await navigator.clipboard.writeText(testo);
+      } catch (e) {
+        // Ignora errori se gli appunti non sono accessibili in modalità privata
+      }
+    });
+
+    popolaSelectMese();
+    creaBustaMese();
+  </script>
+</body>
+</html>
