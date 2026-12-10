@@ -240,6 +240,8 @@
     .b-ferie { background: rgba(34, 197, 94, 0.2); color: #86efac; }
     .b-permessi { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
     .b-malattia { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .b-festivita { background: rgba(14, 165, 233, 0.2); color: #7dd3fc; }
+    .b-avis { background: rgba(244, 63, 94, 0.2); color: #fda4af; }
     .b-solidarieta { background: rgba(99, 102, 241, 0.22); color: #a5b4fc; }
     .b-straord { background: rgba(251, 146, 60, 0.22); color: #fdba74; }
 
@@ -383,6 +385,11 @@
     .day-tile.day-ok {
       border-color: rgba(34, 197, 94, 0.35);
     }
+    .day-tile.day-out {
+      opacity: 0.45;
+      border-style: dashed;
+      background: transparent;
+    }
     .day-tile.day-missing {
       border: 1.5px dashed var(--warning);
       background: rgba(245, 158, 11, 0.08);
@@ -497,7 +504,7 @@
           <span class="byline">by Padovan</span>
           <span class="pwa-badge" id="pwaStatusBadge">PWA Offline Ready</span>
         </h1>
-        <div class="subtitle">Livello B2 • Controllo Lun–Ven &amp; 40h settimanali • Ferie, Permessi, Mutua, Solidarietà &amp; Straordinari • Base 173,33h</div>
+        <div class="subtitle">Livello B2 • Controllo Lun–Ven &amp; 40h settimanali • Ferie, Permessi, Mutua, Avis, Festività, Solidarietà &amp; Straordinari • Base 173,33h</div>
       </div>
       <div class="flex-wrap-actions">
         <button class="btn-primary btn-sm" id="installAppBtn" style="display:none; width:auto;" onclick="triggerInstallPrompt()">Installa App</button>
@@ -558,6 +565,8 @@
               <option value="FERIE">Ferie (+14%)</option>
               <option value="PERMESSI">Permessi (+14%)</option>
               <option value="MALATTIA">Mutua / Malattia (100% coperta)</option>
+              <option value="AVIS">Donazione Avis (+14%)</option>
+              <option value="FESTIVITA">Festività (+14%)</option>
               <option value="SOLIDARIETA">Solidarietà (D.Lgs. 148/2015)</option>
               <option value="STRAORD_30">Straordinario Diurno +30%</option>
               <option value="STRAORD_55">Straordinario Notte/Fest. +55%</option>
@@ -617,7 +626,7 @@
 
     <div class="card" id="weeklyCheckCard">
       <h2>
-        <span>Calendario Settimanale Ore Mancanti (Standard 40h • Clicca sul giorno mancante per assegnare)</span>
+        <span>Calendario Settimanale Ore Mancanti (40h • 32h se la settimana è a cavallo di mese • Clicca sul giorno mancante per assegnare)</span>
       </h2>
       <div id="weeklyCheckContainer"></div>
     </div>
@@ -634,6 +643,14 @@
       <div class="stat-box">
         <div class="stat-label">Ferie/Permessi (+14%)</div>
         <div class="stat-value" id="statFerie">0,0 h</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Ore Avis (+14%)</div>
+        <div class="stat-value" id="statAvis">0,0 h</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Ore Festività (+14%)</div>
+        <div class="stat-value" id="statFestivita">0,0 h</div>
       </div>
       <div class="stat-box">
         <div class="stat-label">Ore Solidarietà</div>
@@ -775,6 +792,12 @@
           document.getElementById('customHoursInput').value = '2';
         } else if (type === 'MALATTIA') {
           customLabel.textContent = 'Ore di Mutua / Malattia (es. 4, 8):';
+          document.getElementById('customHoursInput').value = '8';
+        } else if (type === 'AVIS') {
+          customLabel.textContent = 'Ore di Donazione Avis (maggiorazione +14%):';
+          document.getElementById('customHoursInput').value = '8';
+        } else if (type === 'FESTIVITA') {
+          customLabel.textContent = 'Ore di Festività (maggiorazione +14%):';
           document.getElementById('customHoursInput').value = '8';
         } else if (type === 'SOLIDARIETA') {
           customLabel.textContent = 'Ore di Solidarietà (es. 4, 8):';
@@ -1002,11 +1025,13 @@
       recalculate();
     }
 
-    function addOvertimeForWeek(mondayIso, hours, ratePct) {
+    // Lo straordinario viene registrato sul primo giorno della settimana
+    // che appartiene al mese in corso (mai su un giorno fuori mese).
+    function addOvertimeForWeek(dateIso, hours, ratePct) {
       const type = ratePct === 55 ? 'STRAORD_55' : 'STRAORD_30';
       entries.push({
         id: Date.now() + Math.random(),
-        date: mondayIso,
+        date: dateIso,
         type,
         hours: Number(hours.toFixed(2))
       });
@@ -1112,7 +1137,8 @@
       return count;
     }
 
-    function updateWorkdaysSummary(totalHoursAll) {
+    // Mese "attivo" = quello con più voci registrate (es. 2026-12).
+    function getActiveMonth() {
       let ym = new Date().toISOString().slice(0, 7);
       if (entries && entries.length > 0) {
         const freq = {};
@@ -1122,6 +1148,11 @@
         });
         ym = Object.entries(freq).sort((a, b) => b[1] - a[1])[0][0];
       }
+      return ym;
+    }
+
+    function updateWorkdaysSummary(totalHoursAll) {
+      const ym = getActiveMonth();
 
       const workDaysCount = countMonFriWorkingDays(ym);
       const targetHours = workDaysCount * 8;
@@ -1163,6 +1194,8 @@
         if (it.type === 'FERIE') return `Ferie (${it.hours.toFixed(1)}h)`;
         if (it.type === 'PERMESSI') return `Permessi (${it.hours.toFixed(1)}h)`;
         if (it.type === 'MALATTIA') return `Mutua (${it.hours.toFixed(1)}h)`;
+        if (it.type === 'AVIS') return `Avis (${it.hours.toFixed(1)}h)`;
+        if (it.type === 'FESTIVITA') return `Festività (${it.hours.toFixed(1)}h)`;
         if (it.type === 'SOLIDARIETA') return `Solidarietà (${it.hours.toFixed(1)}h)`;
         if (it.type === 'STRAORD_30') return `Straord. +30% (${it.hours.toFixed(1)}h)`;
         if (it.type === 'STRAORD_55') return `Straord. +55% (${it.hours.toFixed(1)}h)`;
@@ -1177,6 +1210,7 @@
         return;
       }
 
+      const activeMonth = getActiveMonth();
       const weekMap = new Map();
       entries.forEach(item => {
         const mon = getMondayIso(item.date);
@@ -1202,33 +1236,45 @@
         });
 
         const workDays = [0, 1, 2, 3, 4, 5].map(offset => addDaysIso(monIso, offset));
-        const activeTargetMonth = weekItems[0].date.slice(0, 7);
+
+        // ===== TARGET SETTIMANALE =====
+        // Contano solo i giorni Lun–Ven che cadono nel mese attivo.
+        // Settimana intera = 5 gg = 40h. Settimana a cavallo di mese
+        // (es. dic 2026: 30/11–05/12 → solo 01–04/12; 28–31/12 → 28–31/12)
+        // = 4 gg = 32h. I giorni fuori mese non vanno inseriti.
+        const inMonthWeekdays = workDays.slice(0, 5).filter(d => d.slice(0, 7) === activeMonth).length;
+        const weekTarget = inMonthWeekdays * 8;
+        const firstInMonthIso = workDays.find(d => d.slice(0, 7) === activeMonth) || monIso;
+
         const coveredDaysCount = workDays.filter(d => (hoursByDate[d] || 0) > 0).length;
         const checkLimit = coveredDaysCount >= 6 ? 6 : 5;
-        const deficitHours = Math.max(0, Number((40 - totalHours).toFixed(2)));
-        const diffVs40 = totalHours - 40;
+        const deficitHours = Math.max(0, Number((weekTarget - totalHours).toFixed(2)));
+        const diffVsTarget = totalHours - weekTarget;
 
         let pillClass = 'pill-ok';
-        let saldoText = `Totale: ${totalHours.toFixed(1)}h / 40h (OK)`;
-        if (diffVs40 < -0.05) {
+        let saldoText = `Totale: ${totalHours.toFixed(1)}h / ${weekTarget}h (OK)`;
+        if (diffVsTarget < -0.05) {
           pillClass = 'pill-deficit';
-          saldoText = `Totale: ${totalHours.toFixed(1)}h / 40h • Mancano ${Math.abs(diffVs40).toFixed(1)}h`;
-        } else if (diffVs40 > 0.05) {
+          saldoText = `Totale: ${totalHours.toFixed(1)}h / ${weekTarget}h • Mancano ${Math.abs(diffVsTarget).toFixed(1)}h`;
+        } else if (diffVsTarget > 0.05) {
           pillClass = 'pill-extra';
-          saldoText = `Totale: ${totalHours.toFixed(1)}h / 40h • +${diffVs40.toFixed(1)}h`;
+          saldoText = `Totale: ${totalHours.toFixed(1)}h / ${weekTarget}h • +${diffVsTarget.toFixed(1)}h`;
         }
 
         const satIso = addDaysIso(monIso, 5);
         const [, mm, md] = monIso.split('-');
         const [, sm, sd] = satIso.split('-');
-        const hasDeficitWeek = diffVs40 < -0.05;
+        const hasDeficitWeek = diffVsTarget < -0.05;
+        const weekNote = inMonthWeekdays < 5
+          ? ` • Settimana a cavallo mese: ${inMonthWeekdays} gg = ${weekTarget}h`
+          : ' • Standard 40h';
 
         html += `
           <div class="week-card ${hasDeficitWeek ? 'has-missing' : ''}">
             <div class="week-header">
               <div>
                 <strong>Settimana ${md}/${mm} – ${sd}/${sm}</strong>
-                <span class="subtitle"> • Standard 40h</span>
+                <span class="subtitle">${weekNote}</span>
               </div>
               <span class="week-pill ${pillClass}">${saldoText}</span>
             </div>
@@ -1240,24 +1286,34 @@
           const [, dmm, ddd] = dayIso.split('-');
           const dayHrs = hoursByDate[dayIso] || 0;
           const dayItems = itemsByDate[dayIso] || [];
+          const isInMonth = dayIso.slice(0, 7) === activeMonth;
           const isWithinStandardWindow = idx < checkLimit;
-          const isMonday = idx === 0;
-          const isCrossMonthMonday = isMonday && dayIso.slice(0, 7) !== activeTargetMonth;
 
-          const isMissingSlot = (dayHrs === 0 && isWithinStandardWindow && hasDeficitWeek) ||
-                                (dayHrs > 0 && dayHrs < 8 && hasDeficitWeek && isWithinStandardWindow);
+          // Un giorno fuori mese non è mai "mancante" e non si può assegnare.
+          const isMissingSlot = isInMonth && hasDeficitWeek && isWithinStandardWindow &&
+                                (dayHrs === 0 || dayHrs < 8);
           const suggestedForDay = dayHrs > 0 && dayHrs < 8
             ? Math.min(deficitHours || 8, Number((8 - dayHrs).toFixed(2)))
             : (deficitHours > 0 ? Math.min(8, deficitHours) : 8);
 
           const isSelected = selectedMissingDay && selectedMissingDay.isoDate === dayIso;
-          const tileClass = isMissingSlot
-            ? `day-tile day-missing ${isSelected ? 'day-selected' : ''}`
-            : `day-tile ${dayHrs > 0 ? 'day-ok' : ''}`;
+          let tileClass;
+          if (isMissingSlot) {
+            tileClass = `day-tile day-missing ${isSelected ? 'day-selected' : ''}`;
+          } else if (!isInMonth && dayHrs === 0) {
+            tileClass = 'day-tile day-out';
+          } else {
+            tileClass = `day-tile ${dayHrs > 0 ? 'day-ok' : ''}`;
+          }
 
-          const detailLabel = dayHrs > 0
-            ? describeDayItems(dayItems)
-            : (isCrossMonthMonday ? 'Lunedì a cavallo mese' : (idx === 5 ? 'Sabato' : 'Giorno vuoto'));
+          let detailLabel;
+          if (dayHrs > 0) {
+            detailLabel = describeDayItems(dayItems);
+          } else if (!isInMonth) {
+            detailLabel = 'Fuori mese (non conteggiato)';
+          } else {
+            detailLabel = idx === 5 ? 'Sabato' : 'Giorno vuoto';
+          }
 
           const clickAttr = isMissingSlot
             ? `onclick="selectMissingDay('${monIso}', '${dayIso}', ${suggestedForDay})"`
@@ -1303,6 +1359,8 @@
                 <button type="button" class="btn-chip" onclick="classifyMissingDay('${sDay}', 'FERIE', getCustomPickerHours('${sDay}', ${defVal}))">Ferie (+14%)</button>
                 <button type="button" class="btn-chip" onclick="classifyMissingDay('${sDay}', 'PERMESSI', getCustomPickerHours('${sDay}', ${defVal}))">Permessi (+14%)</button>
                 <button type="button" class="btn-chip" onclick="classifyMissingDay('${sDay}', 'MALATTIA', getCustomPickerHours('${sDay}', ${defVal}))">Mutua / Malattia</button>
+                <button type="button" class="btn-chip" onclick="classifyMissingDay('${sDay}', 'AVIS', getCustomPickerHours('${sDay}', ${defVal}))">Donazione Avis (+14%)</button>
+                <button type="button" class="btn-chip" onclick="classifyMissingDay('${sDay}', 'FESTIVITA', getCustomPickerHours('${sDay}', ${defVal}))">Festività (+14%)</button>
                 <button type="button" class="btn-chip" onclick="classifyMissingDay('${sDay}', 'SOLIDARIETA', getCustomPickerHours('${sDay}', ${defVal}))">Solidarietà</button>
                 <button type="button" class="btn-chip" onclick="classifyMissingDay('${sDay}', 'STRAORD_30', getCustomPickerHours('${sDay}', ${defVal}))">Straord. +30%</button>
               </div>
@@ -1310,14 +1368,14 @@
           `;
         }
 
-        if (diffVs40 > 0.05) {
-          const extraHrs = Number(diffVs40.toFixed(2));
+        if (diffVsTarget > 0.05) {
+          const extraHrs = Number(diffVsTarget.toFixed(2));
           html += `
             <div class="missing-row" style="border-color: var(--warning);">
-              <div>Hai <strong>${extraHrs.toFixed(1)}h oltre le 40h</strong>: a che % vuoi conteggiare gli straordinari?</div>
+              <div>Hai <strong>${extraHrs.toFixed(1)}h oltre le ${weekTarget}h</strong>: a che % vuoi conteggiare gli straordinari?</div>
               <div class="missing-actions">
-                <button type="button" class="btn-chip" onclick="addOvertimeForWeek('${monIso}', ${extraHrs}, 30)">+ Aggiungi ${extraHrs.toFixed(1)}h al 30%</button>
-                <button type="button" class="btn-chip" onclick="addOvertimeForWeek('${monIso}', ${extraHrs}, 55)">+ Aggiungi ${extraHrs.toFixed(1)}h al 55%</button>
+                <button type="button" class="btn-chip" onclick="addOvertimeForWeek('${firstInMonthIso}', ${extraHrs}, 30)">+ Aggiungi ${extraHrs.toFixed(1)}h al 30%</button>
+                <button type="button" class="btn-chip" onclick="addOvertimeForWeek('${firstInMonthIso}', ${extraHrs}, 55)">+ Aggiungi ${extraHrs.toFixed(1)}h al 55%</button>
               </div>
             </div>
           `;
@@ -1344,6 +1402,8 @@
       let oreStraord30 = 0;
       let oreStraord55 = 0;
       let oreMalattia = 0;
+      let oreAvis = 0;
+      let oreFestivita = 0;
       let totalHoursAll = 0;
 
       (entries || []).forEach(item => {
@@ -1387,6 +1447,14 @@
           infoText = `Mutua / Malattia (${item.hours}h)`;
           oreMalattia += item.hours;
           badgeHtml = `<span class="badge b-malattia">Mutua (100%)</span>`;
+        } else if (item.type === 'AVIS') {
+          infoText = `Donazione Avis (${item.hours}h)`;
+          oreAvis += item.hours;
+          badgeHtml = `<span class="badge b-avis">Avis (+14%)</span>`;
+        } else if (item.type === 'FESTIVITA') {
+          infoText = `Festività (${item.hours}h)`;
+          oreFestivita += item.hours;
+          badgeHtml = `<span class="badge b-festivita">Festività (+14%)</span>`;
         }
 
         const [yy, mm, dd] = item.date.split('-');
@@ -1405,10 +1473,13 @@
       const valMaggDiurno = oreDiurno * hourlyRate * 0.08;
       const valMaggNotte = oreNotte * hourlyRate * 0.26;
       const valMaggFerie = oreFeriePermessi * hourlyRate * 0.14;
+      const valMaggAvis = oreAvis * hourlyRate * 0.14;
+      const valMaggFestivita = oreFestivita * hourlyRate * 0.14;
       const valStraord30 = oreStraord30 * hourlyRate * 1.30;
       const valStraord55 = oreStraord55 * hourlyRate * 1.55;
 
-      const lordoTotale = basePay + valMaggDiurno + valMaggNotte + valMaggFerie + valStraord30 + valStraord55;
+      // Donazione Avis e Festività: trattate come Ferie, maggiorazione +14%.
+      const lordoTotale = basePay + valMaggDiurno + valMaggNotte + valMaggFerie + valMaggAvis + valMaggFestivita + valStraord30 + valStraord55;
       const inps = lordoTotale * 0.0949;
       const imponibileFiscale = lordoTotale - inps;
 
@@ -1431,6 +1502,8 @@
       document.getElementById('statDiurno').textContent = `${oreDiurno.toFixed(1)} h`;
       document.getElementById('statNotte').textContent = `${oreNotte.toFixed(1)} h`;
       document.getElementById('statFerie').textContent = `${oreFeriePermessi.toFixed(1)} h`;
+      document.getElementById('statAvis').textContent = `${oreAvis.toFixed(1)} h`;
+      document.getElementById('statFestivita').textContent = `${oreFestivita.toFixed(1)} h`;
       document.getElementById('statSolidarieta').textContent = `${oreSolidarieta.toFixed(1)} h`;
       document.getElementById('statStraord').textContent = `${oreStraordTotali.toFixed(1)} h`;
       document.getElementById('statLordo').textContent = formatEuro(lordoTotale);
@@ -1441,6 +1514,8 @@
         <div class="payslip-row"><span>Magg. Turno Diurno 8% (${oreDiurno.toFixed(1)}h)</span><span>+ ${formatEuro(valMaggDiurno)}</span></div>
         <div class="payslip-row"><span>Magg. Turno Notte 26% (${oreNotte.toFixed(1)}h)</span><span>+ ${formatEuro(valMaggNotte)}</span></div>
         <div class="payslip-row"><span>Magg. Ferie/Permessi 14% (${oreFeriePermessi.toFixed(1)}h)</span><span>+ ${formatEuro(valMaggFerie)}</span></div>
+        <div class="payslip-row"><span>Magg. Donazione Avis 14% (${oreAvis.toFixed(1)}h)</span><span>+ ${formatEuro(valMaggAvis)}</span></div>
+        <div class="payslip-row"><span>Magg. Festività 14% (${oreFestivita.toFixed(1)}h)</span><span>+ ${formatEuro(valMaggFestivita)}</span></div>
         <div class="payslip-row"><span>Ore Solidarietà / Mutua (${(oreSolidarieta + oreMalattia).toFixed(1)}h)</span><span>Gestite a parte / Base</span></div>
         <div class="payslip-row"><span>Straordinario Diurno 30% (${oreStraord30.toFixed(1)}h)</span><span>+ ${formatEuro(valStraord30)}</span></div>
         <div class="payslip-row"><span>Straordinario Nott./Fest. 55% (${oreStraord55.toFixed(1)}h)</span><span>+ ${formatEuro(valStraord55)}</span></div>
@@ -1457,7 +1532,7 @@
       document.getElementById('dynamicRatesNote').innerHTML = `
         <strong>Tariffe attive (${hourlyRate.toFixed(5)} €/h):</strong><br/>
         - Magg. Diurno (+8%): <strong>+${(hourlyRate * 0.08).toFixed(5)} €/h</strong> | Magg. Notte (+26%): <strong>+${(hourlyRate * 0.26).toFixed(5)} €/h</strong><br/>
-        - Magg. Ferie/Permessi (+14%): <strong>+${(hourlyRate * 0.14).toFixed(5)} €/h</strong><br/>
+        - Magg. Ferie/Permessi/Avis/Festività (+14%): <strong>+${(hourlyRate * 0.14).toFixed(5)} €/h</strong><br/>
         - Straord. Diurno (+30%): <strong>${(hourlyRate * 1.30).toFixed(2)} €/h</strong> | Straord. Nott./Fest. (+55%): <strong>${(hourlyRate * 1.55).toFixed(2)} €/h</strong>
       `;
 
