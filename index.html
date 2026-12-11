@@ -504,7 +504,7 @@
           <span class="byline">by Padovan</span>
           <span class="pwa-badge" id="pwaStatusBadge">PWA Offline Ready</span>
         </h1>
-        <div class="subtitle">Livello B2 • Controllo Lun–Ven &amp; 40h settimanali • Ferie, Permessi, Mutua, Avis, Festività, Solidarietà &amp; Straordinari • Base 173,33h</div>
+        <div class="subtitle">Livello B2 • Controllo Lun–Ven &amp; 40h settimanali • Ferie, Permessi, Mutua, Avis, Festività, Solidarietà &amp; Straordinari • Base 173h</div>
       </div>
       <div class="flex-wrap-actions">
         <button class="btn-primary btn-sm" id="installAppBtn" style="display:none; width:auto;" onclick="triggerInstallPrompt()">Installa App</button>
@@ -525,15 +525,15 @@
         <div>
           <label for="hourlyRateInput">Paga Oraria (€/ora) — Modificabile</label>
           <div class="inline-action">
-            <input type="number" step="0.00001" id="hourlyRateInput" class="highlight-input" value="13.01202" oninput="onParamsChange()" />
-            <button class="btn-secondary btn-sm" title="Calcola Paga Base ÷ 173,33" onclick="syncHourlyFromBase()">÷173,33</button>
+            <input type="number" step="0.00001" id="hourlyRateInput" class="highlight-input" value="13.01202" oninput="onHourlyChange()" />
+            <button class="btn-secondary btn-sm" title="Calcola Paga Base ÷ 173" onclick="syncHourlyFromBase()">÷173</button>
           </div>
         </div>
         <div>
-          <label for="basePayInput">Paga Base Fissa Mensile (173,33h €)</label>
+          <label for="basePayInput">Paga Base Fissa Mensile (173h €)</label>
           <div class="inline-action">
-            <input type="number" step="0.01" id="basePayInput" value="2077.92" oninput="onParamsChange()" />
-            <button class="btn-secondary btn-sm" title="Calcola Paga Oraria × 173,33" onclick="syncBaseFromHourly()">×173,33</button>
+            <input type="number" step="0.01" id="basePayInput" value="2251.08" oninput="onParamsChange()" />
+            <button class="btn-secondary btn-sm" title="Calcola Paga Oraria × 173" onclick="syncBaseFromHourly()">×173</button>
           </div>
         </div>
         <div>
@@ -662,7 +662,7 @@
       </div>
       <div class="stat-box">
         <div class="stat-label">Lordo Stimato</div>
-        <div class="stat-value" id="statLordo">2.077,92 €</div>
+        <div class="stat-value" id="statLordo">2.251,08 €</div>
       </div>
       <div class="stat-box stat-netto">
         <div class="stat-label">Netto Stimato</div>
@@ -697,7 +697,11 @@
 
   <script>
     const STORAGE_ENTRIES_KEY = 'cartiera_entries_v6';
-    const STORAGE_PARAMS_KEY = 'cartiera_params_v1';
+    // v2: i vecchi parametri salvati (base 2077.92) vengono ignorati
+    const STORAGE_PARAMS_KEY = 'cartiera_params_v2';
+    const BASE_HOURS = 173;
+    const DEFAULT_HOURLY = '13.01202';
+    const DEFAULT_BASE = '2251.08';
     const DEFAULT_RAW_PUNCHES = `02/11/26, 20:5203/11/26, 05:0303/11/26, 20:5204/11/26, 05:0404/11/26, 20:5205/11/26, 05:0105/11/26, 20:5106/11/26, 05:0109/11/26, 07:4409/11/26, 13:0310/11/26, 04:4910/11/26, 13:0311/11/26, 04:5311/11/26, 13:0112/11/26, 04:5312/11/26, 13:0113/11/26, 04:5313/11/26, 13:0116/11/26, 20:5217/11/26, 05:0117/11/26, 20:5118/11/26, 05:0218/11/26, 20:5119/11/26, 05:0219/11/26, 20:4920/11/26, 05:0120/11/26, 20:5021/11/26, 05:0423/11/26, 12:4823/11/26, 21:0024/11/26, 12:5424/11/26, 21:0125/11/26, 12:4925/11/26, 21:0126/11/26, 12:5226/11/26, 21:0127/11/26, 12:5227/11/26, 18:1230/11/26  20:51`;
 
     let entries = JSON.parse(localStorage.getItem(STORAGE_ENTRIES_KEY) || 'null');
@@ -753,21 +757,28 @@
       recalculate();
     }
 
+    // Quando cambi la paga oraria, la base mensile si aggiorna da sola (× 173).
+    function onHourlyChange() {
+      const hourly = parseFloat(document.getElementById('hourlyRateInput').value) || 0;
+      document.getElementById('basePayInput').value = (hourly * BASE_HOURS).toFixed(2);
+      onParamsChange();
+    }
+
     function syncHourlyFromBase() {
       const base = parseFloat(document.getElementById('basePayInput').value) || 0;
-      document.getElementById('hourlyRateInput').value = (base / 173.33).toFixed(5);
+      document.getElementById('hourlyRateInput').value = (base / BASE_HOURS).toFixed(5);
       onParamsChange();
     }
 
     function syncBaseFromHourly() {
       const hourly = parseFloat(document.getElementById('hourlyRateInput').value) || 0;
-      document.getElementById('basePayInput').value = (hourly * 173.33).toFixed(2);
+      document.getElementById('basePayInput').value = (hourly * BASE_HOURS).toFixed(2);
       onParamsChange();
     }
 
     function resetDefaultRates() {
-      document.getElementById('hourlyRateInput').value = '13.01202';
-      document.getElementById('basePayInput').value = '2077.92';
+      document.getElementById('hourlyRateInput').value = DEFAULT_HOURLY;
+      document.getElementById('basePayInput').value = DEFAULT_BASE;
       document.getElementById('detrazioniInput').value = '182.50';
       onParamsChange();
     }
@@ -1510,7 +1521,7 @@
       document.getElementById('statNetto').textContent = formatEuro(nettoStimato);
 
       document.getElementById('payslipBreakdown').innerHTML = `
-        <div class="payslip-row"><span>Retribuzione Base Fissa (173,33h)</span><span>${formatEuro(basePay)}</span></div>
+        <div class="payslip-row"><span>Retribuzione Base Fissa (173h)</span><span>${formatEuro(basePay)}</span></div>
         <div class="payslip-row"><span>Magg. Turno Diurno 8% (${oreDiurno.toFixed(1)}h)</span><span>+ ${formatEuro(valMaggDiurno)}</span></div>
         <div class="payslip-row"><span>Magg. Turno Notte 26% (${oreNotte.toFixed(1)}h)</span><span>+ ${formatEuro(valMaggNotte)}</span></div>
         <div class="payslip-row"><span>Magg. Ferie/Permessi 14% (${oreFeriePermessi.toFixed(1)}h)</span><span>+ ${formatEuro(valMaggFerie)}</span></div>
