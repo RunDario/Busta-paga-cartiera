@@ -569,6 +569,11 @@
             <button class="btn-secondary" style="width:100%;" onclick="estraiPresenzeMese()">📥 Estrai Presenze</button>
           </div>
         </div>
+        <div class="row-2" style="margin-bottom:6px;">
+          <button class="btn-primary" onclick="segnaOraAdesso()">🕐 Segna Ora Adesso</button>
+          <button class="btn-secondary" onclick="segnaMalattiaOggi()">🤒 Malattia Oggi</button>
+        </div>
+        <div id="ultimaTimbratura" style="font-size:0.82rem;color:var(--muted);margin-bottom:10px;"></div>
         <details style="margin-bottom:10px;">
           <summary style="cursor:pointer;color:var(--accent);font-weight:600;font-size:0.88rem;">Archivio presenze (salvato solo su questo telefono)</summary>
           <label for="archivioPresenze" style="margin-top:8px;">Incolla qui una volta sola tutte le presenze, oppure importa il file dalla cartella “Presenze lavoro”. Resta salvato solo su questo dispositivo, mai online.</label>
@@ -1600,6 +1605,40 @@
       document.getElementById('archivioPresenze').value =
         localStorage.getItem(STORAGE_PRESENZE_KEY) || '';
     })();
+
+    // Registrazione giornaliera diretta nell'app: un tocco segna data e
+    // ora di adesso nell'archivio locale, senza riscrivere nulla a mano.
+    function aggiungiRigaArchivio(riga) {
+      const ta = document.getElementById('archivioPresenze');
+      const righe = (ta.value || '').split(/\n/).map(r => r.trim()).filter(Boolean);
+      if (righe.includes(riga)) return false;
+      righe.push(riga);
+      ta.value = righe.join('\n');
+      localStorage.setItem(STORAGE_PRESENZE_KEY, ta.value);
+      return true;
+    }
+    function dataOggi() {
+      const o = new Date();
+      const gg = String(o.getDate()).padStart(2, '0');
+      const mm = String(o.getMonth() + 1).padStart(2, '0');
+      const aa = String(o.getFullYear()).slice(-2);
+      return gg + '/' + mm + '/' + aa;
+    }
+    function segnaOraAdesso() {
+      const o = new Date();
+      const hh = String(o.getHours()).padStart(2, '0');
+      const mi = String(o.getMinutes()).padStart(2, '0');
+      const riga = dataOggi() + ', ' + hh + ':' + mi;
+      const aggiunto = aggiungiRigaArchivio(riga);
+      document.getElementById('ultimaTimbratura').textContent =
+        aggiunto ? '✅ Segnato: ' + riga : 'Già segnato: ' + riga;
+    }
+    function segnaMalattiaOggi() {
+      const riga = dataOggi() + ' malattia';
+      const aggiunto = aggiungiRigaArchivio(riga);
+      document.getElementById('ultimaTimbratura').textContent =
+        aggiunto ? '✅ Segnato: ' + riga : 'Già segnato: ' + riga;
+    }
 
     function salvaArchivioPresenze() {
       const testo = document.getElementById('archivioPresenze').value || '';
