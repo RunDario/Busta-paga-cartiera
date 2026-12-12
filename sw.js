@@ -1,4 +1,4 @@
-const CACHE_NAME = 'busta-cartiera-padovan-v2';
+const CACHE_NAME = 'busta-cartiera-padovan-v3';
 const ASSETS = [
   './',
   './index.html',
