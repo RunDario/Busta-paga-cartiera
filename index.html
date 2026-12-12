@@ -548,6 +548,10 @@
         <h2>1. Incolla Timbrate (Una per Riga)</h2>
         <label for="bulkInput">Scrivi o incolla una timbrata per riga (es. <code>02/11/26, 20:52</code> o <code>30/11/26  20:51</code>):</label>
         <textarea id="bulkInput" rows="7"></textarea>
+        <div class="row-2" style="margin-bottom:10px;">
+          <button class="btn-secondary" onclick="apriComandoPresenze()">📥 Estrai Presenze (Comando Rapido)</button>
+          <button class="btn-secondary" onclick="incollaDagliAppunti()">📋 Incolla dagli Appunti</button>
+        </div>
         <button class="btn-primary" onclick="parsePunchList(true)">Elabora Timbrate &amp; Controlla Calendario</button>
       </div>
 
@@ -1556,10 +1560,58 @@
       renderWeeklyCalendarCheck();
     }
 
-    if (!entries || entries.length === 0) {
-      parsePunchList(true);
-    } else {
-      recalculate();
+    // ===== IMPORT PRESENZE DA COMANDO RAPIDO iOS =====
+    // Il pulsante richiama il comando "Estrai Presenze Lavoro (2026-2036)"
+    // installato sul telefono: gira solo sul dispositivo di chi lo usa e
+    // legge solo la sua cartella "Presenze lavoro". Nessun dato personale
+    // è contenuto in questa pagina pubblica.
+    function apriComandoPresenze() {
+      const nome = encodeURIComponent('Estrai Presenze Lavoro (2026-2036)');
+      window.location.href = 'shortcuts://run-shortcut?name=' + nome;
+    }
+
+    // Fallback: incolla nella cella il testo copiato dal comando e lo elabora.
+    async function incollaDagliAppunti() {
+      try {
+        const testo = await navigator.clipboard.readText();
+        if (testo && testo.trim()) {
+          document.getElementById('bulkInput').value = testo.trim();
+          parsePunchList(true);
+        } else {
+          alert('Appunti vuoti: prima esegui il comando Estrai Presenze.');
+        }
+      } catch (e) {
+        alert('Incolla manualmente nella cella: tieni premuto e scegli Incolla.');
+        document.getElementById('bulkInput').focus();
+      }
+    }
+
+    // Import automatico: se il comando apre questa pagina con
+    // #presenze=<testo codificato>, le timbrate finiscono da sole nella
+    // cella e vengono elaborate. Il frammento # non viene inviato a
+    // nessun server e viene subito rimosso dalla barra degli indirizzi.
+    function importaPresenzeDaHash() {
+      const hash = window.location.hash || '';
+      const prefisso = '#presenze=';
+      if (!hash.startsWith(prefisso)) return false;
+      try {
+        const testo = decodeURIComponent(hash.slice(prefisso.length));
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+        if (testo.trim()) {
+          document.getElementById('bulkInput').value = testo.trim();
+          parsePunchList(true);
+          return true;
+        }
+      } catch (e) { /* testo non valido: si prosegue normalmente */ }
+      return false;
+    }
+
+    if (!importaPresenzeDaHash()) {
+      if (!entries || entries.length === 0) {
+        parsePunchList(true);
+      } else {
+        recalculate();
+      }
     }
   </script>
 </body>
