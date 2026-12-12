@@ -738,7 +738,8 @@
     }
 
     document.getElementById('dateInput').valueAsDate = new Date();
-    document.getElementById('bulkInput').value = DEFAULT_RAW_PUNCHES;
+    // La cella delle timbrate parte vuota: nessun elenco precaricato di default.
+    document.getElementById('bulkInput').value = '';
 
     function saveEntries() {
       localStorage.setItem(STORAGE_ENTRIES_KEY, JSON.stringify(entries || []));
@@ -1061,6 +1062,11 @@
       if (confirm('Vuoi svuotare tutte le voci registrate?')) {
         entries = [];
         selectedMissingDay = null;
+        // Svuota anche le celle di inserimento, così le ore/timbrate
+        // inserite non restano e non ricompaiono rielaborando o ricaricando.
+        document.getElementById('bulkInput').value = '';
+        document.getElementById('turnoHoursInput').value = '';
+        document.getElementById('customHoursInput').value = '';
         saveEntries();
         recalculate();
       }
