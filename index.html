@@ -548,10 +548,37 @@
         <h2>1. Incolla Timbrate (Una per Riga)</h2>
         <label for="bulkInput">Scrivi o incolla una timbrata per riga (es. <code>02/11/26, 20:52</code> o <code>30/11/26  20:51</code>):</label>
         <textarea id="bulkInput" rows="7"></textarea>
-        <div class="row-2" style="margin-bottom:10px;">
-          <button class="btn-secondary" onclick="apriComandoPresenze()">📥 Estrai Presenze (Comando Rapido)</button>
-          <button class="btn-secondary" onclick="incollaDagliAppunti()">📋 Incolla dagli Appunti</button>
+        <div class="row" style="margin-bottom:10px;">
+          <div>
+            <label for="mesePresenze">Mese</label>
+            <select id="mesePresenze">
+              <option value="1">Gennaio</option><option value="2">Febbraio</option>
+              <option value="3">Marzo</option><option value="4">Aprile</option>
+              <option value="5">Maggio</option><option value="6">Giugno</option>
+              <option value="7">Luglio</option><option value="8">Agosto</option>
+              <option value="9">Settembre</option><option value="10">Ottobre</option>
+              <option value="11">Novembre</option><option value="12">Dicembre</option>
+            </select>
+          </div>
+          <div>
+            <label for="annoPresenze">Anno</label>
+            <input type="number" id="annoPresenze" min="2026" max="2036" step="1" />
+          </div>
+          <div>
+            <label>&nbsp;</label>
+            <button class="btn-secondary" style="width:100%;" onclick="estraiPresenzeMese()">📥 Estrai Presenze</button>
+          </div>
         </div>
+        <details style="margin-bottom:10px;">
+          <summary style="cursor:pointer;color:var(--accent);font-weight:600;font-size:0.88rem;">Archivio presenze (salvato solo su questo telefono)</summary>
+          <label for="archivioPresenze" style="margin-top:8px;">Incolla qui una volta sola tutte le presenze, oppure importa il file dalla cartella “Presenze lavoro”. Resta salvato solo su questo dispositivo, mai online.</label>
+          <textarea id="archivioPresenze" rows="5" placeholder="01/10/26, 13:00&#10;01/10/26, 21:00&#10;…"></textarea>
+          <div class="row-2">
+            <button class="btn-secondary" onclick="salvaArchivioPresenze()">💾 Salva Archivio</button>
+            <button class="btn-secondary" onclick="document.getElementById('filePresenzeInput').click()">📂 Importa File Presenze</button>
+          </div>
+          <input type="file" id="filePresenzeInput" accept=".txt,.csv,text/plain" style="display:none" onchange="importaFilePresenze(event)" />
+        </details>
         <button class="btn-primary" onclick="parsePunchList(true)">Elabora Timbrate &amp; Controlla Calendario</button>
       </div>
 
@@ -1560,30 +1587,63 @@
       renderWeeklyCalendarCheck();
     }
 
-    // ===== IMPORT PRESENZE DA COMANDO RAPIDO iOS =====
-    // Il pulsante richiama il comando "Estrai Presenze Lavoro (2026-2036)"
-    // installato sul telefono: gira solo sul dispositivo di chi lo usa e
-    // legge solo la sua cartella "Presenze lavoro". Nessun dato personale
-    // è contenuto in questa pagina pubblica.
-    function apriComandoPresenze() {
-      const nome = encodeURIComponent('Estrai Presenze Lavoro (2026-2036)');
-      window.location.href = 'shortcuts://run-shortcut?name=' + nome;
+    // ===== ESTRAZIONE PRESENZE DIRETTA (senza Comando Rapido) =====
+    // L'archivio presenze è salvato SOLO in localStorage su questo
+    // dispositivo: la pagina pubblica non contiene nessun dato personale
+    // e nulla viene inviato online. Ogni utente usa il proprio archivio.
+    const STORAGE_PRESENZE_KEY = 'cartiera_presenze_archivio';
+
+    (function initPresenze() {
+      const ora = new Date();
+      document.getElementById('mesePresenze').value = String(ora.getMonth() + 1);
+      document.getElementById('annoPresenze').value = ora.getFullYear();
+      document.getElementById('archivioPresenze').value =
+        localStorage.getItem(STORAGE_PRESENZE_KEY) || '';
+    })();
+
+    function salvaArchivioPresenze() {
+      const testo = document.getElementById('archivioPresenze').value || '';
+      localStorage.setItem(STORAGE_PRESENZE_KEY, testo);
+      alert('Archivio presenze salvato su questo telefono (' +
+            testo.split(/\n/).filter(r => r.trim()).length + ' righe).');
     }
 
-    // Fallback: incolla nella cella il testo copiato dal comando e lo elabora.
-    async function incollaDagliAppunti() {
-      try {
-        const testo = await navigator.clipboard.readText();
-        if (testo && testo.trim()) {
-          document.getElementById('bulkInput').value = testo.trim();
-          parsePunchList(true);
-        } else {
-          alert('Appunti vuoti: prima esegui il comando Estrai Presenze.');
-        }
-      } catch (e) {
-        alert('Incolla manualmente nella cella: tieni premuto e scegli Incolla.');
-        document.getElementById('bulkInput').focus();
+    function importaFilePresenze(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        document.getElementById('archivioPresenze').value = String(e.target.result || '');
+        salvaArchivioPresenze();
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    // Estrae dall'archivio le righe del mese/anno scelto (dal 01 all'ultimo
+    // giorno del mese, 30 o 31) e le mette nella cella timbrate, elaborate.
+    function estraiPresenzeMese() {
+      const mese = parseInt(document.getElementById('mesePresenze').value, 10);
+      const anno = parseInt(document.getElementById('annoPresenze').value, 10);
+      const archivio = document.getElementById('archivioPresenze').value || '';
+      if (!archivio.trim()) {
+        alert('Archivio vuoto: apri "Archivio presenze" e incolla le tue presenze oppure importa il file dalla cartella Presenze lavoro.');
+        return;
       }
+      localStorage.setItem(STORAGE_PRESENZE_KEY, archivio);
+      const righe = archivio.split(/\n/).map(r => r.trim()).filter(r => {
+        const m = r.match(/^(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
+        if (!m) return false;
+        let a = m[3] ? parseInt(m[3], 10) : anno;
+        if (a < 100) a += 2000;
+        return parseInt(m[2], 10) === mese && a === anno;
+      });
+      if (righe.length === 0) {
+        alert('Nessuna presenza trovata per ' + mese + '/' + anno + ' nell\'archivio.');
+        return;
+      }
+      document.getElementById('bulkInput').value = righe.join('\n');
+      parsePunchList(true);
     }
 
     // Import automatico: se il comando apre questa pagina con
